@@ -79,7 +79,7 @@ write.csv(df, "ny12th_grade_dataset.csv", row.names = FALSE)
  
 #### Glimpse of data
 
-```{r, warning=F, error=F, message=F}
+```{r, include=F, warning=F, error=F, message=F}
 
 
 glimpse(df)
@@ -88,7 +88,7 @@ glimpse(df)
 
 #### Data Cleansing
 
-```{r, warning=F, error=F, message=F}
+```{r, warning=F, error=F, message=F, echo=F}
 cat("All rows and column are unique:",dim(unique(df)))
 cat("Number of missing values:",length(is.na(df)=="TRUE"))
 
@@ -101,7 +101,7 @@ cat(" Variation of numerical and categorical attributes:")
 summary(df)
 ```
 
-```{r maid,  warning=F, error=F, message=F}
+```{r maid,  warning=F, error=F, message=F, echo=F}
 #make all gpa values positive, a negative gpa will not be possible
 df$Current_GPA <- ifelse(df$Current_GPA < 0, df$Current_GPA *-1, df$Current_GPA) 
 
@@ -159,7 +159,7 @@ sapply(df, function(column) sum(is.na(column))) %>%
 
 #### To Impute Missing Values or To Not Impute
 
-```{r maid,  warning=F, error=F, message=F}
+```{r transformation,  warning=F, error=F, message=F, echo=FALSE}
 
 #IMPUTE MAKING 10 VERSIONS AND THE METHOD WILL BE DETERMINED BY COLUMN TYPE
 df$Basketball <- as.factor(df$Basketball)
@@ -207,32 +207,6 @@ unique(row.names(imputed_train_final)== combined_imput$Index)
 #combine
 imputed_train_final$Past_Grade_GPA <- combined_imput$Past_Grade_GPA
 
-
-
-add_imputed_values <- function(col){
-        imputed_col <- imputed_training$imp$col  #all 20 iterations
-        imputed_rows <- as.numeric(rownames(imputed_training$imp$col)) #row names as indices
-        # Calculate the row-wise average across imputations
-        row_averages <- as.data.frame(rowMeans(imputed_col))
-        names(row_averages)[1]= toString(col)
-  row_averages$Index= row.names(row_averages)
-  missing_col <- data.frame("Index" = row.names(training_set),
-                                 col=training_set$[col])
-combined_imput <- merge(x= row_averages, y=missing_col, by ="Index",
-                        all.y = T) 
-combined_imput$[col] <-ifelse(is.na(combined_imput$[col].x)==TRUE, 
-                    combined_imput$[col].y, 
-                    combined_imput$[col].x) 
-anyNA(combined_imput$[col])
-#does the indexes match
-unique(row.names(imputed_train_final)== combined_imput$Index)
-#combine
-imputed_train_final$[col] <- combined_imput$[col]
-
-}
-
-
-library(dplyr) # For the coalesce() function
 
 add_imputed_values <- function(col_name){
 
@@ -287,16 +261,16 @@ imputed_training$imp$Extra_Curriculars_Count <- as.data.frame(
 print(class(imputed_training$imp$Extra_Curriculars_Count[,1]))
 # Perform the same conversion on the original training_set column
 training_set$Extra_Curriculars_Count <- as.numeric(as.character(training_set$Extra_Curriculars_Count))
-imputed_train_final <-   add_imputed_values("Extra_Curriculars_Count")
+#imputed_train_final <-   add_imputed_values("Extra_Curriculars_Count")
 imputed_train_final <- imputed_train_final %>% select(-Extra_Curriculars_Count)
 ```
 
-```{r maid,  warning=F, error=F, message=F}
+```{r split,  warning=F, error=F, message=F, echo=FALSE}
 cat("The data is split 75/25 for training/testing.\n") 
 cat("The 'mice' package did not properly impute missing values for the 'Extra_Curriculars_Count' attribute. This attribute will be dropped from the imputed training set.")
 
 ```
-```{r ,  warning=F, error=F, message=F}
+```{r ,  warning=F, error=F, message=F, echo=FALSE}
 predictors <- paste(names(training_set%>% select(-Current_GPA)), collapse = " + ")
 formula <- as.formula(paste("Current_GPA ~", predictors))
 set.seed(4)
@@ -312,7 +286,7 @@ training_imp_del = lm(formula = new_formula  ,data = imputed_train_final )
 ```
 
 
-```{r ,  warning=F, error=F, message=F}
+```{r ,  warning=F, error=F, message=F, echo=FALSE}
 
 cat("Original dataset")
 summary(training_model)

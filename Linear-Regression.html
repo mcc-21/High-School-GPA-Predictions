@@ -359,46 +359,25 @@ display: none;
 
 <div id="glimpse-of-data" class="section level4">
 <h4>Glimpse of data</h4>
-<pre class="r"><code>glimpse(df)</code></pre>
-<pre><code>## Rows: 5,115
-## Columns: 11
-## $ Student_ID              &lt;chr&gt; &quot;NY12_0001&quot;, &quot;NY12_0002&quot;, &quot;NY12_0003&quot;, &quot;NY12_0…
-## $ Current_GPA             &lt;dbl&gt; 4.07, 3.25, 2.23, 2.93, 2.54, 4.41, 3.11, 4.60…
-## $ Past_Grade_GPA          &lt;dbl&gt; NA, NA, 3.68, NA, 2.07, 3.78, 2.61, 2.48, 2.68…
-## $ Science_Class           &lt;chr&gt; &quot;Physics&quot;, &quot;Biology&quot;, &quot;physics&quot;, &quot;Biology&quot;, &quot;C…
-## $ Math_Class              &lt;chr&gt; &quot;geometry&quot;, &quot;Geometry&quot;, &quot;Calculus&quot;, &quot;Geometry&quot;…
-## $ Physics_Score           &lt;dbl&gt; 69, 97, 62, 82, 95, 73, 84, 88, 80, 89, 76, 91…
-## $ Basketball              &lt;chr&gt; &quot;No&quot;, &quot;Yes&quot;, &quot;tennis&quot;, &quot;tennis&quot;, NA, &quot;Yes&quot;, &quot;b…
-## $ Tennis                  &lt;chr&gt; NA, &quot;basketball&quot;, &quot;Yes&quot;, &quot;tennis&quot;, &quot;basketball…
-## $ Study_Hours_Per_Week    &lt;dbl&gt; 0.86, 7.88, 35.67, 10.72, 9.41, 14.85, 24.43, …
-## $ Attendance_Rate         &lt;dbl&gt; 74.9700, 73.3600, 72.9300, 82.0500, 72.8200, 8…
-## $ Extra_Curriculars_Count &lt;int&gt; 2, -4, 1, 6, 8, 2, 9, 3, 7, 10, 8, 6, 9, 10, 2…</code></pre>
 </div>
 <div id="data-cleansing" class="section level4">
 <h4>Data Cleansing</h4>
-<pre class="r"><code>cat(&quot;All rows and column are unique:&quot;,dim(unique(df)))</code></pre>
-<pre><code>## All rows and column are unique: 5115 11</code></pre>
-<pre class="r"><code>cat(&quot;Number of missing values:&quot;,length(is.na(df)==&quot;TRUE&quot;))</code></pre>
-<pre><code>## Number of missing values: 56265</code></pre>
-<pre class="r"><code>columns_with_na &lt;-sapply(df, function(column) sum(is.na(column))) %&gt;%
-                      as.data.frame(.) %&gt;%
-                      rename(&quot;Missing Values&quot;= &quot;.&quot;)
-columns_with_na</code></pre>
+<pre><code>## All rows and column are unique: 5115 12</code></pre>
+<pre><code>## Number of missing values: 61380</code></pre>
 <pre><code>##                         Missing Values
 ## Student_ID                           0
 ## Current_GPA                          0
 ## Past_Grade_GPA                     541
 ## Science_Class                        0
 ## Math_Class                           0
-## Physics_Score                      117
-## Basketball                         747
-## Tennis                             730
+## Science_Score                      117
+## Math_Score                         137
+## Basketball                         732
+## Tennis                             752
 ## Study_Hours_Per_Week                 0
-## Attendance_Rate                    125
-## Extra_Curriculars_Count            114</code></pre>
-<pre class="r"><code>cat(&quot; Variation of numerical and categorical attributes:&quot;)</code></pre>
+## Attendance_Rate                    136
+## Extra_Curriculars_Count            127</code></pre>
 <pre><code>##  Variation of numerical and categorical attributes:</code></pre>
-<pre class="r"><code>summary(df)</code></pre>
 <pre><code>##   Student_ID         Current_GPA     Past_Grade_GPA  Science_Class     
 ##  Length:5115        Min.   :-0.940   Min.   :0.210   Length:5115       
 ##  Class :character   1st Qu.: 2.480   1st Qu.:2.380   Class :character  
@@ -407,22 +386,134 @@ columns_with_na</code></pre>
 ##                     3rd Qu.: 3.470   3rd Qu.:3.200                     
 ##                     Max.   : 5.650   Max.   :5.000                     
 ##                                      NA&#39;s   :541                       
-##   Math_Class        Physics_Score     Basketball           Tennis         
-##  Length:5115        Min.   :-19.00   Length:5115        Length:5115       
-##  Class :character   1st Qu.: 65.00   Class :character   Class :character  
-##  Mode  :character   Median : 75.00   Mode  :character   Mode  :character  
-##                     Mean   : 74.58                                        
-##                     3rd Qu.: 85.00                                        
-##                     Max.   :134.00                                        
-##                     NA&#39;s   :117                                           
-##  Study_Hours_Per_Week Attendance_Rate  Extra_Curriculars_Count
-##  Min.   :-9.83        Min.   : 70.01   Min.   :-5.00          
-##  1st Qu.: 9.41        1st Qu.: 77.86   1st Qu.: 2.00          
-##  Median :20.22        Median : 85.24   Median : 5.00          
-##  Mean   :20.14        Mean   : 85.63   Mean   : 4.79          
-##  3rd Qu.:30.41        3rd Qu.: 93.11   3rd Qu.: 8.00          
-##  Max.   :59.87        Max.   :119.81   Max.   :10.00          
-##                       NA&#39;s   :125      NA&#39;s   :114</code></pre>
+##   Math_Class        Science_Score      Math_Score      Basketball       
+##  Length:5115        Min.   :-19.00   Min.   :-20.00   Length:5115       
+##  Class :character   1st Qu.: 65.00   1st Qu.: 64.00   Class :character  
+##  Mode  :character   Median : 75.00   Median : 75.00   Mode  :character  
+##                     Mean   : 74.58   Mean   : 74.36                     
+##                     3rd Qu.: 85.00   3rd Qu.: 85.00                     
+##                     Max.   :134.00   Max.   :130.00                     
+##                     NA&#39;s   :117      NA&#39;s   :137                        
+##     Tennis          Study_Hours_Per_Week Attendance_Rate 
+##  Length:5115        Min.   :-9.95        Min.   : 70.01  
+##  Class :character   1st Qu.: 9.74        1st Qu.: 77.64  
+##  Mode  :character   Median :19.83        Median : 85.44  
+##                     Mean   :19.91        Mean   : 85.56  
+##                     3rd Qu.:29.79        3rd Qu.: 92.92  
+##                     Max.   :59.09        Max.   :119.99  
+##                                          NA&#39;s   :136     
+##  Extra_Curriculars_Count
+##  Min.   :-5.000         
+##  1st Qu.: 2.000         
+##  Median : 5.000         
+##  Mean   : 4.708         
+##  3rd Qu.: 8.000         
+##  Max.   :10.000         
+##  NA&#39;s   :127</code></pre>
+<pre><code>## [1] &quot;Physics&quot;   &quot;Biology&quot;   &quot;physics&quot;   &quot;Chemistry&quot;</code></pre>
+<pre><code>## [1] &quot;Physics&quot;   &quot;Biology&quot;   &quot;Chemistry&quot;</code></pre>
+<pre><code>## [1] &quot;geometry&quot;   &quot;Geometry&quot;   &quot;Calculus&quot;   &quot;Algebra II&quot;</code></pre>
+<pre><code>## [1] &quot;Geometry&quot;   &quot;Calculus&quot;   &quot;Algebra II&quot;</code></pre>
+<pre><code>## [1] &quot;tennis&quot;     &quot;Tennis&quot;     &quot;No&quot;         &quot;basketball&quot; &quot;Basketball&quot;
+## [6] NA           &quot;Yes&quot;</code></pre>
+<pre><code>## [1] &quot;No&quot;         &quot;tennis&quot;     &quot;Tennis&quot;     NA           &quot;Yes&quot;       
+## [6] &quot;Basketball&quot; &quot;basketball&quot;</code></pre>
+<pre><code>##                         Missing Values
+## Student_ID                           0
+## Current_GPA                          0
+## Past_Grade_GPA                     541
+## Science_Score                      117
+## Math_Score                         137
+## Basketball                           0
+## Tennis                               0
+## Study_Hours_Per_Week                 0
+## Attendance_Rate                    136
+## Extra_Curriculars_Count            127
+## Physics                              0
+## Biology                              0
+## Chemistry                            0
+## Geometry                             0
+## Calculus                             0
+## AlgebraII                            0</code></pre>
+</div>
+<div id="to-impute-missing-values-or-to-not-impute" class="section level4">
+<h4>To Impute Missing Values or To Not Impute</h4>
+<pre><code>## [1] 3836.25</code></pre>
+<pre><code>## [1] FALSE</code></pre>
+<pre><code>## [1] TRUE</code></pre>
+<pre><code>## [1] &quot;Any NAs in the combined column? FALSE&quot;
+## [1] &quot;Do indexes match the final data frame? TRUE&quot;</code></pre>
+<pre><code>## [1] &quot;Any NAs in the combined column? FALSE&quot;
+## [1] &quot;Do indexes match the final data frame? TRUE&quot;</code></pre>
+<pre><code>## [1] &quot;Any NAs in the combined column? FALSE&quot;
+## [1] &quot;Do indexes match the final data frame? TRUE&quot;</code></pre>
+<pre><code>## [1] &quot;numeric&quot;</code></pre>
+<pre><code>## The data is split 75/25 for training/testing.</code></pre>
+<pre><code>## The &#39;mice&#39; package did not properly impute missing values for the &#39;Extra_Curriculars_Count&#39; attribute. This attribute will be dropped from the imputed training set.</code></pre>
+<pre><code>## Original dataset</code></pre>
+<pre><code>## 
+## Call:
+## lm(formula = formula, data = training_set)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -2.92276 -0.49677  0.01027  0.50616  2.70798 
+## 
+## Coefficients: (2 not defined because of singularities)
+##                           Estimate Std. Error t value Pr(&gt;|t|)    
+## (Intercept)              2.809e+00  1.732e-01  16.219   &lt;2e-16 ***
+## Past_Grade_GPA           2.074e-03  2.227e-02   0.093    0.926    
+## Science_Score            1.253e-03  8.360e-04   1.499    0.134    
+## Math_Score              -7.572e-05  8.232e-04  -0.092    0.927    
+## Basketball1             -2.440e-02  2.721e-02  -0.897    0.370    
+## Tennis1                  4.380e-04  2.737e-02   0.016    0.987    
+## Study_Hours_Per_Week     9.500e-04  1.139e-03   0.834    0.404    
+## Attendance_Rate          9.341e-04  1.441e-03   0.648    0.517    
+## Extra_Curriculars_Count -3.452e-03  4.268e-03  -0.809    0.419    
+## Physics                 -1.535e-02  3.351e-02  -0.458    0.647    
+## Biology                  1.299e-02  3.836e-02   0.339    0.735    
+## Chemistry                       NA         NA      NA       NA    
+## Geometry                -3.049e-02  3.254e-02  -0.937    0.349    
+## Calculus                 2.735e-02  3.798e-02   0.720    0.472    
+## AlgebraII                       NA         NA      NA       NA    
+## ---
+## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
+## 
+## Residual standard error: 0.7473 on 3070 degrees of freedom
+##   (743 observations deleted due to missingness)
+## Multiple R-squared:  0.002887,   Adjusted R-squared:  -0.00101 
+## F-statistic: 0.7408 on 12 and 3070 DF,  p-value: 0.7122</code></pre>
+<pre><code>## Imputation Dataset</code></pre>
+<pre><code>## 
+## Call:
+## lm(formula = new_formula, data = imputed_train_final)
+## 
+## Residuals:
+##      Min       1Q   Median       3Q      Max 
+## -2.93964 -0.49169  0.01161  0.50573  2.67129 
+## 
+## Coefficients: (2 not defined because of singularities)
+##                        Estimate Std. Error t value Pr(&gt;|t|)    
+## (Intercept)           2.770e+00  1.571e-01  17.638   &lt;2e-16 ***
+## Past_Grade_GPA       -1.030e-02  2.113e-02  -0.488   0.6258    
+## Science_Score         1.179e-03  7.564e-04   1.559   0.1190    
+## Math_Score           -6.474e-05  7.537e-04  -0.086   0.9316    
+## Basketball1          -4.071e-02  2.447e-02  -1.664   0.0962 .  
+## Tennis1              -2.872e-03  2.461e-02  -0.117   0.9071    
+## Study_Hours_Per_Week  6.059e-04  1.027e-03   0.590   0.5554    
+## Attendance_Rate       1.804e-03  1.309e-03   1.378   0.1683    
+## Physics               1.274e-02  3.015e-02   0.423   0.6726    
+## Biology               3.886e-02  3.432e-02   1.132   0.2577    
+## Chemistry                    NA         NA      NA       NA    
+## Geometry             -4.505e-02  2.933e-02  -1.536   0.1246    
+## Calculus              2.681e-02  3.408e-02   0.787   0.4315    
+## AlgebraII                    NA         NA      NA       NA    
+## ---
+## Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
+## 
+## Residual standard error: 0.7481 on 3814 degrees of freedom
+## Multiple R-squared:  0.003985,   Adjusted R-squared:  0.001112 
+## F-statistic: 1.387 on 11 and 3814 DF,  p-value: 0.1715</code></pre>
 </div>
 
 
