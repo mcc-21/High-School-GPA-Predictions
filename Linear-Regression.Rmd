@@ -1,0 +1,332 @@
+---
+title: "Linear Regression"
+author: "Marissa Cook"
+date: "2025-08-31"
+output: html_document
+---
+
+```{r setup, include=FALSE, message=F, error=F, warning=F}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(dplyr)
+library(mice)
+```
+
+
+
+```{r data setup, include=F, warning=F, error=F, message=F}
+set.seed(42)
+
+# Number of rows
+n <- 5115
+
+# Helper functions
+random_gpa <- function() {
+  if (runif(1) < 0.02) return(round(runif(1, -1, 5.5), 2))
+  round(rnorm(1, mean = 3.0, sd = 0.7), 2)
+}
+
+random_past_gpa <- function() {
+  if (runif(1) < 0.1) return(NA)
+  round(rnorm(1, mean = 2.8, sd = 0.6), 2)
+}
+
+random_score <- function() {
+  if (runif(1) < 0.05) return(sample(c(sample(-20:120, 1), NA), 1))
+  round(rnorm(1, mean = 75, sd = 15))
+}
+
+random_study_hours <- function() {
+  if (runif(1) < 0.03) return(round(runif(1, -10, 60), 2))
+  round(runif(1, 0, 40), 2)
+}
+
+random_attendance <- function() {
+  if (runif(1) < 0.05) return(sample(c(NA, runif(1, 101, 120)), 1))
+  round(runif(1, 70, 100), 2)
+}
+
+random_extracurriculars <- function() {
+  if (runif(1) < 0.05) return(sample(c(NA, -sample(1:5, 1)), 1))
+  sample(0:10, 1)
+}
+
+science_classes <- c("Biology", "Chemistry", "Physics", "physics")
+math_classes <- c("Algebra II", "Calculus", "Geometry", "geometry")
+sports_values <- c("Yes", "No", "Basketball", "basketball", "Tennis", "tennis", NA)
+
+# Generate dataset
+df <- data.frame(
+  Student_ID = sprintf("NY12_%04d", 1:n),
+  Current_GPA = replicate(n, random_gpa()),
+  Past_Grade_GPA = replicate(n, random_past_gpa()),
+  Science_Class = sample(science_classes, n, replace = TRUE),
+  Math_Class = sample(math_classes, n, replace = TRUE),
+  Science_Score = replicate(n, random_score()),
+  Math_Score = replicate(n, random_score()),
+  Basketball = sample(sports_values, n, replace = TRUE),
+  Tennis = sample(sports_values, n, replace = TRUE),
+  Study_Hours_Per_Week = replicate(n, random_study_hours()),
+  Attendance_Rate = replicate(n, random_attendance()),
+  Extra_Curriculars_Count = replicate(n, random_extracurriculars())
+)
+
+# Save to CSV
+write.csv(df, "ny12th_grade_dataset.csv", row.names = FALSE)
+
+
+```
+ 
+#### Glimpse of data
+
+```{r, warning=F, error=F, message=F}
+
+
+glimpse(df)
+
+```
+
+#### Data Cleansing
+
+```{r, warning=F, error=F, message=F}
+cat("All rows and column are unique:",dim(unique(df)))
+cat("Number of missing values:",length(is.na(df)=="TRUE"))
+
+columns_with_na <-sapply(df, function(column) sum(is.na(column))) %>%
+                      as.data.frame(.) %>%
+                      rename("Missing Values"= ".")
+columns_with_na
+
+cat(" Variation of numerical and categorical attributes:")
+summary(df)
+```
+
+```{r maid,  warning=F, error=F, message=F}
+#make all gpa values positive, a negative gpa will not be possible
+df$Current_GPA <- ifelse(df$Current_GPA < 0, df$Current_GPA *-1, df$Current_GPA) 
+
+#handle past_gpa later as multivariate imputation to account for other factors
+
+#one-hot encode Science class
+unique(df$Science_Class)
+df$Science_Class <- gsub("physics", "Physics", df$Science_Class)
+unique(df$Science_Class)
+df$Physics <- ifelse(df$Science_Class == "Physics", 1, 0) 
+df$Biology <- ifelse(df$Science_Class == "Biology", 1, 0) 
+df$Chemistry <- ifelse(df$Science_Class == "Chemistry", 1, 0) 
+df <- df %>% select(-Science_Class)
+
+
+#one-hot encode Math class
+unique(df$Math_Class)
+df$Math_Class <- gsub("geometry", "Geometry", df$Math_Class)
+unique(df$Math_Class)
+df$Geometry <- ifelse(df$Math_Class == "Geometry", 1, 0) 
+df$Calculus <- ifelse(df$Math_Class == "Calculus", 1, 0) 
+df$AlgebraII <- ifelse(df$Math_Class == "AlgebraII", 1, 0) 
+df <- df %>% select(-Math_Class)
+
+#negative scores not allowed for grades
+df$Science_Score <- ifelse(df$Science_Score < 0, df$Science_Score *-1, df$Science_Score) 
+df$Math_Score <- ifelse(df$Math_Score < 0, df$Math_Score *-1, df$Math_Score) 
+
+#manage sports
+unique(df$Basketball)
+df$Basketball <- ifelse(grepl("basketball|Basketball|Yes", df$Basketball) == "TRUE", 1, 0)
+
+unique(df$Tennis)
+df$Tennis <- ifelse(grepl("tennis|Tennis|Yes", df$Tennis) == "TRUE", 1, 0)
+
+
+#convert negative study hours to 0. rest will remain the same
+df$Study_Hours_Per_Week <- ifelse(df$Study_Hours_Per_Week <0 , 0, df$Study_Hours_Per_Week)
+
+#keep 4 signif
+df$Attendance_Rate <- signif(df$Attendance_Rate, digits= 4)
+
+#manage count of extracurriculars
+df$Extra_Curriculars_Count <- ifelse(df$Extra_Curriculars_Count <0 ,
+                                     df$Extra_Curriculars_Count *-1 ,
+                                     df$Extra_Curriculars_Count)
+
+sapply(df, function(column) sum(is.na(column))) %>%
+                      as.data.frame(.) %>%
+                      rename("Missing Values"= ".")
+
+
+```
+
+
+#### To Impute Missing Values or To Not Impute
+
+```{r maid,  warning=F, error=F, message=F}
+
+#IMPUTE MAKING 10 VERSIONS AND THE METHOD WILL BE DETERMINED BY COLUMN TYPE
+df$Basketball <- as.factor(df$Basketball)
+df$Tennis <- as.factor(df$Tennis)
+df$Extra_Curriculars_Count <- ordered(df$Extra_Curriculars_Count) #the more, the merrier?
+
+df <- df %>% select(-Student_ID)
+
+#set splits!
+set.seed=1
+randomized <- sample(nrow(df))
+length(randomized) *0.75
+training_set <- randomized[1:3826]
+training_set <- df[training_set,]
+write.table(training_set, file= "TRAINING-SET.csv", sep = ",", row.names = F)
+
+test_set <- randomized[3827:(length(randomized))]
+test_set <- df[test_set,]
+write.table(test_set, file= "TEST-SET.csv", sep = ",", row.names = F)
+
+#5 iterations of possible imputed datasets; the target has no missing values so no alteration
+set.seed(124)
+imputed_training <- mice(training_set , m=20, print=F)
+imputed_train_final <-training_set[order(row.names(training_set)),]
+
+# Extract the imputed values for Past_Grade_GPA
+# This is a matrix: rows = imputed rows,cols = m imputations
+imputed_col <- imputed_training$imp$Past_Grade_GPA  #all 20 iterations
+imputed_rows <- as.numeric(rownames(imputed_training$imp$Past_Grade_GPA)) #row names as indices
+# Calculate the row-wise average across imputations
+row_averages <- as.data.frame(rowMeans(imputed_col)) %>%
+  signif(., digits = 3)
+names(row_averages)[1]= "Past_Grade_GPA"
+row_averages$Index= row.names(row_averages)
+missing_pastgpa <- data.frame("Index" = row.names(training_set),
+                                 "Past_Grade_GPA"=training_set$Past_Grade_GPA)
+combined_imput <- merge(x= row_averages, y=missing_pastgpa, by ="Index",
+                        all.y = T) 
+combined_imput$Past_Grade_GPA <-ifelse(is.na(combined_imput$Past_Grade_GPA.x)==TRUE, 
+                    combined_imput$Past_Grade_GPA.y, 
+                    combined_imput$Past_Grade_GPA.x) 
+anyNA(combined_imput$Past_Grade_GPA)
+#does the indexes match
+unique(row.names(imputed_train_final)== combined_imput$Index)
+#combine
+imputed_train_final$Past_Grade_GPA <- combined_imput$Past_Grade_GPA
+
+
+
+add_imputed_values <- function(col){
+        imputed_col <- imputed_training$imp$col  #all 20 iterations
+        imputed_rows <- as.numeric(rownames(imputed_training$imp$col)) #row names as indices
+        # Calculate the row-wise average across imputations
+        row_averages <- as.data.frame(rowMeans(imputed_col))
+        names(row_averages)[1]= toString(col)
+  row_averages$Index= row.names(row_averages)
+  missing_col <- data.frame("Index" = row.names(training_set),
+                                 col=training_set$[col])
+combined_imput <- merge(x= row_averages, y=missing_col, by ="Index",
+                        all.y = T) 
+combined_imput$[col] <-ifelse(is.na(combined_imput$[col].x)==TRUE, 
+                    combined_imput$[col].y, 
+                    combined_imput$[col].x) 
+anyNA(combined_imput$[col])
+#does the indexes match
+unique(row.names(imputed_train_final)== combined_imput$Index)
+#combine
+imputed_train_final$[col] <- combined_imput$[col]
+
+}
+
+
+library(dplyr) # For the coalesce() function
+
+add_imputed_values <- function(col_name){
+
+  # Use [[ for variable column names
+  imputed_col <- imputed_training$imp[[col_name]]
+  
+  # Calculate the row-wise average across imputations
+  # Add the Index column based on rownames
+  row_averages <- data.frame("Index" = as.numeric(rownames(imputed_col)),
+                             "Avg_Imputed" = rowMeans(imputed_col))
+  
+  # Create a data frame for the original missing column
+  missing_col <- data.frame("Index" = row.names(training_set),
+                            "Original_Values" = training_set[[col_name]])
+  
+  # Perform the full outer merge
+  combined_imput <- merge(x = row_averages, y = missing_col, by = "Index", all = TRUE)
+  
+  # Use coalesce to fill NA values in Original_Values with Avg_Imputed
+  # The new column will have the combined values
+  combined_imput[[col_name]] <- coalesce(combined_imput$Original_Values, ... = combined_imput$Avg_Imputed)
+  
+  # Verify if any NA values remain
+  print(paste("Any NAs in the combined column?", anyNA(combined_imput[[col_name]])))
+  
+  # This check can be useful to see if row indices align
+  # It's better to use 'all(combined_imput$Index == row.names(imputed_train_final))'
+  # to get a single TRUE/FALSE result.
+  print(paste("Do indexes match the final data frame?", 
+              isTRUE(all(combined_imput$Index == row.names(imputed_train_final)))))
+  # Perform the same conversion on the original training_set column
+training_set$Extra_Curriculars_Count <- as.numeric(as.character(training_set$Extra_Curriculars_Count))
+
+  # Combine the new imputed column with the final training set
+  imputed_train_final[[col_name]] <- combined_imput[[col_name]]
+  
+  # Return the modified data frame
+  return(imputed_train_final)
+}
+
+
+imputed_train_final <- add_imputed_values("Science_Score")
+imputed_train_final <- add_imputed_values("Math_Score")
+imputed_train_final <- add_imputed_values("Attendance_Rate")
+
+imputed_training$imp$Extra_Curriculars_Count <- as.data.frame(
+  lapply(imputed_training$imp$Extra_Curriculars_Count,
+         function(x) as.numeric(as.character(x)))
+)
+
+# After conversion, check the class again to confirm it's now numeric
+print(class(imputed_training$imp$Extra_Curriculars_Count[,1]))
+# Perform the same conversion on the original training_set column
+training_set$Extra_Curriculars_Count <- as.numeric(as.character(training_set$Extra_Curriculars_Count))
+imputed_train_final <-   add_imputed_values("Extra_Curriculars_Count")
+imputed_train_final <- imputed_train_final %>% select(-Extra_Curriculars_Count)
+```
+
+```{r maid,  warning=F, error=F, message=F}
+cat("The data is split 75/25 for training/testing.\n") 
+cat("The 'mice' package did not properly impute missing values for the 'Extra_Curriculars_Count' attribute. This attribute will be dropped from the imputed training set.")
+
+```
+```{r ,  warning=F, error=F, message=F}
+predictors <- paste(names(training_set%>% select(-Current_GPA)), collapse = " + ")
+formula <- as.formula(paste("Current_GPA ~", predictors))
+set.seed(4)
+training_model = lm(formula = formula ,data = training_set)
+
+new_formula <- paste(names(training_set%>% 
+                             select(-Current_GPA, -Extra_Curriculars_Count)),
+                            collapse = " + ") 
+new_formula <-  as.formula(paste("Current_GPA ~", new_formula))
+ 
+training_imp_del = lm(formula = new_formula  ,data = imputed_train_final )
+
+```
+
+
+```{r ,  warning=F, error=F, message=F}
+
+cat("Original dataset")
+summary(training_model)
+
+
+
+
+cat("Imputation Dataset")
+summary(training_imp_del)
+
+
+
+```
+
+
+
+
